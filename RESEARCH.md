@@ -34,7 +34,7 @@ The agents themselves are all in `Agents.java`.
 
 - **Agent names come from the method name.** Two agents with a method called `write` both show up as `write` in the monitor. The supervisor chooses by name, so every method in `Agents.java` has a unique name.
 - **Parallel mapper instances are named `write_0`, `write_1`, ...** in the monitor.
-- **Window console encoding.** `Main` switches stdout to UTF-8, otherwise apostrophes print as `?`.
+- **Windows console encoding.** `Main` switches stdout to UTF-8, otherwise apostrophes print as `?`.
 - **The agentic module is marked experimental** in the docs, and the version is a beta (`1.25.0-beta35`).
 
 ## Not tried
