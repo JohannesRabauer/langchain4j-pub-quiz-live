@@ -41,4 +41,4 @@ The branch [`research`](../../tree/research) holds a trial run of the steps from
 
 ## Run it yourself
 
-You need a JDK 21 or newer, Maven and an OpenAI API key in `OPENAI_API_KEY`. Exact commands are added here once we have run them on stream.
+You need a JDK 21 or newer, Maven and an OpenAI API key in `OPENAI_API_KEY`. The code and the commands for the trial run are on the [`research`](../../tree/research) branch, see `RESEARCH.md` there. The commands for the stream are added here once we have run them.
