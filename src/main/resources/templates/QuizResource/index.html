@@ -13,11 +13,12 @@
 <div class="shell">
     <aside class="rail">
         <header class="brand">
-            <p class="brand__eyebrow">JUG Oberpfalz live coding</p>
-            <h1 class="brand__title">Pub Quiz Master</h1>
-            <p class="brand__sub">Same agents, six ways to wire them.</p>
+            <p class="brand__eyebrow">JUG Oberpfalz presents</p>
+            <h1 class="brand__title">The Pub Quiz Master</h1>
+            <p class="brand__sub">One quiz, six ways to run the bar.</p>
         </header>
 
+        <p class="menu-title">Tonight's rounds</p>
         <nav aria-label="Agent patterns">
             <ol class="steps">
                 {#for step in steps}
@@ -78,7 +79,7 @@
             </div>
             <button class="btn" type="submit">
                 <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>
-                Run the quiz master
+                Ring the bell and run it
             </button>
         </form>
 
@@ -86,7 +87,7 @@
             {#include QuizResource/run /}
         {#else}
         <section id="run" class="run run--empty" aria-live="polite">
-            <p>Nothing has run yet. Press <strong>Run the quiz master</strong>. Every agent call shows up here as it happens.</p>
+            <p>The tables are empty. Press <strong>Ring the bell and run it</strong> and the quiz appears here, with every agent call written on the board as it happens.</p>
         </section>
         {/if}
     </main>

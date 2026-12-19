@@ -16,9 +16,9 @@ import java.util.function.Consumer;
 /**
  * Our own pattern, a difficulty ramp. The five questions are written in parallel, one per level, and
  * scored in parallel. Then only the weakest question is rewritten and scored again, until every score
- * passes or the repair budget is used up. Last the host writes the script.
+ * passes or the repair budget is used up. Last the host writes the welcome.
  *
- * <p>The planner finds its subagents by output key: questions, scores, rewritten, score and script.
+ * <p>The planner finds its subagents by output key: questions, scores, rewritten, score and intro.
  */
 public class DifficultyRampPlanner implements Planner {
 
@@ -78,8 +78,8 @@ public class DifficultyRampPlanner implements Planner {
             case CHECK -> decide(context);
             case REWRITE -> {
                 // Put the new question in its place, then score only that one.
-                List<String> questions = new ArrayList<>(scope.readState("questions", List.<String>of()));
-                String rewritten = scope.readState("rewritten", "");
+                List<McQuestion> questions = new ArrayList<>(scope.readState("questions", List.<McQuestion>of()));
+                McQuestion rewritten = (McQuestion) scope.readState("rewritten");
                 questions.set(weakest, rewritten);
                 scope.writeState("questions", questions);
                 scope.writeState("question", rewritten);
@@ -109,7 +109,7 @@ public class DifficultyRampPlanner implements Planner {
             notes.accept(String.format(Locale.ROOT, "Weakest is question %d with %.2f. Writing the script.",
                     weakest + 1, lowest));
             phase = Phase.SCRIPT;
-            return call(byOutputKey.get("script"));
+            return call(byOutputKey.get("intro"));
         }
         repairs++;
         notes.accept(String.format(Locale.ROOT, "Question %d scored %.2f. Rewriting only that one (repair %d of %d).",

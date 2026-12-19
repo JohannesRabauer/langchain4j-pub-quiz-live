@@ -21,7 +21,7 @@ class QuizResourceTest {
     @Test
     void everyStepHasItsOwnPage() {
         for (String id : new String[]{"sequence", "parallel-mapper", "loop", "supervisor", "goal-oriented", "planner"}) {
-            given().when().get("/steps/" + id).then().statusCode(200).body(containsString("Run the quiz master"));
+            given().when().get("/steps/" + id).then().statusCode(200).body(containsString("Ring the bell and run it"));
         }
     }
 

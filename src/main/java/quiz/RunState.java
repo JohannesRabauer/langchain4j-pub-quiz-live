@@ -34,7 +34,7 @@ public final class RunState {
     private final List<Entry> entries = new CopyOnWriteArrayList<>();
     private final Map<String, Entry> open = new ConcurrentHashMap<>();
     private volatile Status status = Status.RUNNING;
-    private volatile String result = "";
+    private volatile Quiz result;
     private volatile String error = "";
     private volatile long endMs = -1;
 
@@ -55,7 +55,7 @@ public final class RunState {
         return status;
     }
 
-    public String result() {
+    public Quiz result() {
         return result;
     }
 
@@ -105,8 +105,8 @@ public final class RunState {
         entries.add(entry);
     }
 
-    void done(String script) {
-        this.result = script;
+    void done(Quiz quiz) {
+        this.result = quiz;
         this.endMs = nowMs();
         this.status = Status.DONE;
     }

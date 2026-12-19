@@ -16,29 +16,29 @@ public class Step2ParallelMapper implements QuizStep {
 
     public interface CategoryRound {
         @Agent
-        List<String> write(@V("categories") List<String> categories);
+        List<McQuestion> write(@V("categories") List<String> categories);
     }
 
     @Override
     public StepInfo info() {
         return new StepInfo("parallel-mapper", 2, "Parallel mapper", "parallelMapperBuilder()", "Your code decides",
-                "One question writer, started once per category, all at the same time. Then one agent writes the script for the whole round.",
+                "One question writer, started once per category, all at the same time. Then the host agent writes a welcome for the round.",
                 "The bars of the question writers overlap. That is the time you save.");
     }
 
     @Override
     public List<Field> fields() {
-        return List.of(Field.text("categories", "Categories", "music, geography, science, film",
+        return List.of(Field.text("categories", "Categories", "music, geography, science, film, history",
                 "Separate with commas. One question writer runs per category."));
     }
 
     @Override
-    public String run(Map<String, String> params, RunContext ctx) {
+    public Quiz run(Map<String, String> params, RunContext ctx) {
         List<String> categories = Arrays.stream(param(params, "categories").split(","))
                 .map(String::strip).filter(category -> !category.isEmpty()).toList();
 
         var writer = AgenticServices.agentBuilder(Agents.CategoryQuestionWriter.class).chatModel(ctx.model()).build();
-        var roundScript = AgenticServices.agentBuilder(Agents.RoundScript.class).chatModel(ctx.model()).build();
+        var intro = AgenticServices.agentBuilder(Agents.RoundIntro.class).chatModel(ctx.model()).build();
 
         var questions = AgenticServices.parallelMapperBuilder(CategoryRound.class)
                 .subAgents(writer)
@@ -47,11 +47,14 @@ public class Step2ParallelMapper implements QuizStep {
                 .build();
 
         UntypedAgent quizMaster = AgenticServices.sequenceBuilder()
-                .subAgents(questions, roundScript)
+                .subAgents(questions, intro)
                 .listener(ctx.listener())
-                .outputKey("script")
+                .outputKey("intro")
                 .build();
 
-        return String.valueOf(quizMaster.invoke(Map.of("categories", categories)));
+        var scope = scopeOf(quizMaster, Map.of("categories", categories));
+        @SuppressWarnings("unchecked")
+        List<McQuestion> written = (List<McQuestion>) scope.readState("questions");
+        return new Quiz("Mixed round: " + String.join(", ", categories), String.valueOf(scope.readState("intro")), written);
     }
 }

@@ -15,30 +15,31 @@ public class Step4Supervisor implements QuizStep {
     @Override
     public StepInfo info() {
         return new StepInfo("supervisor", 4, "Supervisor", "supervisorBuilder()", "A model decides",
-                "Four agents and one request in plain words. A supervisor model reads their descriptions and picks which one runs next.",
+                "Three agents and one request in plain words. A supervisor model reads their descriptions and picks which one runs next.",
                 "Which agents did it pick, and in which order? Run the same request twice and compare. The supervisor's own model calls cost tokens too.");
     }
 
     @Override
     public List<Field> fields() {
-        return List.of(Field.text("request", "Request", "a 5-question music round",
+        return List.of(Field.text("request", "Request", "a 6-question music round",
                 "Free text. Try asking for a different number of questions, or for no script at all."));
     }
 
     @Override
-    public String run(Map<String, String> params, RunContext ctx) {
+    public Quiz run(Map<String, String> params, RunContext ctx) {
         var themePicker = AgenticServices.agentBuilder(Agents.ThemePicker.class).chatModel(ctx.model()).build();
         var roundWriter = AgenticServices.agentBuilder(Agents.RoundWriter.class).chatModel(ctx.model()).build();
-        var roundChecker = AgenticServices.agentBuilder(Agents.RoundChecker.class).chatModel(ctx.model()).build();
-        var roundScript = AgenticServices.agentBuilder(Agents.RoundHostScript.class).chatModel(ctx.model()).build();
+        var quizChecker = AgenticServices.agentBuilder(Agents.QuizChecker.class).chatModel(ctx.model()).build();
+        var quizFixer = AgenticServices.agentBuilder(Agents.QuizFixer.class).chatModel(ctx.model()).build();
 
         SupervisorAgent quizMaster = AgenticServices.supervisorBuilder()
                 .chatModel(ctx.model())
-                .subAgents(themePicker, roundWriter, roundChecker, roundScript)
+                .subAgents(themePicker, roundWriter, quizChecker, quizFixer)
                 .responseStrategy(SupervisorResponseStrategy.LAST)
                 .listener(ctx.listener())
                 .build();
 
-        return quizMaster.invoke(param(params, "request"));
+        var result = quizMaster.invokeWithAgenticScope(param(params, "request"));
+        return quizFrom(result.agenticScope(), "quiz");
     }
 }

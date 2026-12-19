@@ -6,11 +6,16 @@ import dev.langchain4j.service.V;
 
 import java.util.List;
 
-/** The quiz agents. Each one is a single model call with one job. */
+/** The quiz agents. Each one is a single model call with one job. Method names are unique on purpose. */
 public final class Agents {
 
     private Agents() {
     }
+
+    private static final String FORMAT = """
+            Every question has exactly four options. Exactly one is correct, the other three are plausible but
+            clearly wrong. Spread the correct letters over A, B, C and D. Give a one sentence explanation.
+            """;
 
     public interface ThemePicker {
         @UserMessage("""
@@ -21,143 +26,118 @@ public final class Agents {
         String pick(@V("request") String request);
     }
 
-    public interface QuestionWriter {
+    public interface QuizWriter {
         @UserMessage("""
-                Write one pub quiz question about {{theme}}. Difficulty: {{difficulty}}.
-                Put the question on the first line and the correct answer on a second line starting with "Answer:".
-                Return only those two lines.
-                """)
-        @Agent(value = "Writes one pub quiz question with its answer", outputKey = "question")
-        String writeQuestion(@V("theme") String theme, @V("difficulty") String difficulty);
+                Write a pub quiz round about {{theme}} with exactly 5 multiple-choice questions.
+                Difficulty: {{difficulty}}.
+                """ + FORMAT)
+        @Agent(value = "Writes a pub quiz round with five multiple-choice questions for a theme", outputKey = "quiz")
+        Quiz writeQuiz(@V("theme") String theme, @V("difficulty") String difficulty);
     }
 
-    public interface FactChecker {
+    public interface QuizChecker {
         @UserMessage("""
-                You are a strict fact checker. Check this pub quiz question and its answer.
-                Give a score from 0.0 to 1.0. Only give 1.0 if the answer is definitely correct
-                and the question has exactly one correct answer.
+                You are a strict fact checker. Check every question of this quiz: is the marked option really
+                correct, and are the other three really wrong? Give one score from 0.0 to 1.0 for the whole quiz.
+                Only give 1.0 if every question is definitely right and has exactly one correct option.
+                Return only the score and nothing else.
+
+                {{quiz}}
+                """)
+        @Agent(value = "Scores a quiz for factual correctness", outputKey = "score")
+        double check(@V("quiz") Quiz quiz);
+    }
+
+    public interface QuizFixer {
+        @UserMessage("""
+                The fact checker scored this quiz {{score}} out of 1.0. Rewrite every question whose marked answer
+                is wrong, doubtful or not the only correct option. Keep the topic, the title, the intro and the
+                questions that are fine. Return the complete quiz with all its questions.
+
+                {{quiz}}
+                """)
+        @Agent(value = "Rewrites doubtful questions of a quiz and returns the whole quiz", outputKey = "quiz")
+        Quiz fix(@V("quiz") Quiz quiz, @V("score") double score);
+    }
+
+    /** For goal-oriented planning: takes the score as an input, so the planner has to call the checker first. */
+    public interface QuizFinisher {
+        @UserMessage("""
+                The fact checker scored this quiz {{score}} out of 1.0. If the score is below 0.8, rewrite
+                the doubtful questions. Otherwise return the quiz unchanged. Return the complete quiz.
+
+                {{quiz}}
+                """)
+        @Agent(value = "Returns the final quiz, with doubtful questions rewritten", outputKey = "finalQuiz")
+        Quiz finish(@V("quiz") Quiz quiz, @V("score") double score);
+    }
+
+    // Step 2: one question per category.
+
+    public interface CategoryQuestionWriter {
+        @UserMessage("""
+                Write one multiple-choice pub quiz question in the category {{category}}.
+                The question has exactly four options. Exactly one is correct, the other three are plausible
+                but clearly wrong. Give the letter of the correct one and a one sentence explanation.
+                """)
+        @Agent(value = "Writes one multiple-choice question for a category", outputKey = "question")
+        McQuestion writeCategoryQuestion(@V("category") String category);
+    }
+
+    public interface RoundIntro {
+        @UserMessage("""
+                You are the host of a pub quiz. Write two sentences that welcome the teams to a round
+                with these questions. Do not give away any answer.
+
+                {{questions}}
+                """)
+        @Agent(value = "Writes the host's welcome for a list of questions", outputKey = "intro")
+        String writeIntro(@V("questions") List<McQuestion> questions);
+    }
+
+    // Step 4: for the supervisor.
+
+    public interface RoundWriter {
+        @UserMessage("""
+                Write a pub quiz round about {{theme}} with {{count}} multiple-choice questions.
+                """ + FORMAT)
+        @Agent(value = "Writes a pub quiz round with a number of multiple-choice questions for a theme",
+                outputKey = "quiz")
+        Quiz writeRound(@V("theme") String theme, @V("count") int count);
+    }
+
+    // Step 6: levels and single questions.
+
+    /** The writer of step 6. Its single input carries the theme and the level, see the planner. */
+    public interface LevelQuestionWriter {
+        @UserMessage("""
+                Write one multiple-choice pub quiz question. {{level}}
+                The question has exactly four options. Exactly one is correct, the other three are plausible
+                but clearly wrong. Give the letter of the correct one and a one sentence explanation.
+                """)
+        @Agent(value = "Writes one multiple-choice question for a theme at a difficulty level", outputKey = "question")
+        McQuestion writeLevelQuestion(@V("level") String level);
+    }
+
+    public interface QuestionChecker {
+        @UserMessage("""
+                You are a strict fact checker. Is the marked option of this question really correct, and are the
+                other three really wrong? Give a score from 0.0 to 1.0. Only give 1.0 if it is definitely right.
                 Return only the score and nothing else.
 
                 {{question}}
                 """)
-        @Agent(value = "Scores a quiz question for factual correctness", outputKey = "score")
-        double check(@V("question") String question);
+        @Agent(value = "Scores one quiz question for factual correctness", outputKey = "score")
+        double checkQuestion(@V("question") McQuestion question);
     }
 
-    public interface QuestionFixer {
-        @UserMessage("""
-                This pub quiz question may have a wrong or ambiguous answer. Rewrite it so that the answer is
-                definitely correct and unambiguous. Keep the topic. Keep the format: the question on the first
-                line, then a line starting with "Answer:". Return only those two lines.
-
-                {{question}}
-                """)
-        @Agent(value = "Rewrites a quiz question so its answer is correct and unambiguous", outputKey = "question")
-        String fix(@V("question") String question);
-    }
-
-    public interface HostScript {
-        @UserMessage("""
-                You are the host of a pub quiz. Write a short script, three or four sentences,
-                that introduces this question and reveals the answer after a pause.
-
-                {{question}}
-                """)
-        @Agent(value = "Writes the host script for one quiz question", outputKey = "script")
-        String writeScript(@V("question") String question);
-    }
-
-    /** Like HostScript, but it also sees the fact-check score and says so if the score is low. */
-    public interface CheckedHostScript {
-        @UserMessage("""
-                You are the host of a pub quiz. Write a short script, three or four sentences,
-                that introduces this question and reveals the answer after a pause.
-                The fact checker scored the question {{score}} out of 1.0.
-                If the score is below 0.8, the host admits the answer may be disputed.
-
-                {{question}}
-                """)
-        @Agent(value = "Writes the host script for one checked quiz question", outputKey = "script")
-        String writeCheckedScript(@V("question") String question, @V("score") double score);
-    }
-
-    public interface CategoryQuestionWriter {
-        @UserMessage("""
-                Write one pub quiz question in the category {{category}}.
-                Put the question on the first line and the correct answer on a second line starting with "Answer:".
-                Return only those two lines.
-                """)
-        @Agent(value = "Writes one quiz question for a category", outputKey = "question")
-        String writeCategoryQuestion(@V("category") String category);
-    }
-
-    public interface RoundScript {
-        @UserMessage("""
-                You are the host of a pub quiz. Write the script for a whole round:
-                a short welcome, then each question with a pause before its answer.
-
-                {{questions}}
-                """)
-        @Agent(value = "Writes the host script for a list of quiz questions", outputKey = "script")
-        String writeRoundScript(@V("questions") List<String> questions);
-    }
-
-    // The next three are for the supervisor. They work on a whole round as one text.
-
-    public interface RoundWriter {
-        @UserMessage("""
-                Write a pub quiz round about {{theme}} with {{count}} questions.
-                Number the questions. After each question put its answer on a line starting with "Answer:".
-                Return only the round.
-                """)
-        @Agent(value = "Writes a numbered pub quiz round with answers for a theme and a number of questions",
-                outputKey = "round")
-        String writeRound(@V("theme") String theme, @V("count") int count);
-    }
-
-    public interface RoundChecker {
-        @UserMessage("""
-                You are a strict fact checker. Check every question and answer of this quiz round.
-                If all are correct, answer "ALL OK". Otherwise list the numbers of the wrong or
-                ambiguous questions and say why.
-
-                {{round}}
-                """)
-        @Agent(value = "Fact-checks a quiz round and reports wrong or ambiguous questions", outputKey = "report")
-        String check(@V("round") String round);
-    }
-
-    public interface RoundHostScript {
-        @UserMessage("""
-                You are the host of a pub quiz. Write the script for this round:
-                a short welcome, then each question with a pause before its answer.
-
-                {{round}}
-                """)
-        @Agent(value = "Writes the host script for a finished quiz round", outputKey = "script")
-        String writeScriptForRound(@V("round") String round);
-    }
-
-    /** The writer of step 6. The level ("2 of 5: easy") comes from the scope, so one agent serves every level. */
-    public interface LevelQuestionWriter {
-        @UserMessage("""
-                Write one pub quiz question. {{level}}
-                Put the question on the first line and the correct answer on a second line starting with "Answer:".
-                Return only those two lines.
-                """)
-        @Agent(value = "Writes one quiz question for a theme at a difficulty level", outputKey = "question")
-        String writeLevelQuestion(@V("level") String level);
-    }
-
-    /** Step 6 writes all five questions at once, one per level. */
     public interface WriteAll {
         @Agent("Writes one question per difficulty level, all at the same time")
-        List<String> writeAll(@V("levels") List<String> levels);
+        List<McQuestion> writeAll(@V("levels") List<String> levels);
     }
 
-    /** Step 6 scores all five questions at once. */
     public interface CheckAll {
         @Agent("Fact-checks a list of questions, all at the same time")
-        List<Double> checkAll(@V("questions") List<String> questions);
+        List<Double> checkAll(@V("questions") List<McQuestion> questions);
     }
 }

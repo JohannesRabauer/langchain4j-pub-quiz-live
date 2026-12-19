@@ -14,8 +14,8 @@ public class Step1Sequence implements QuizStep {
     @Override
     public StepInfo info() {
         return new StepInfo("sequence", 1, "Sequence", "sequenceBuilder()", "Your code decides",
-                "Four agents, always in the same order: pick a theme, write a question, fact-check it, write the host script.",
-                "The order never changes, whatever the request says. Each agent reads what the one before it wrote.");
+                "Three agents, always in the same order: pick a theme, write a quiz of five questions, fact-check it.",
+                "The order never changes, whatever the request says. Each agent reads what the one before it wrote. The checker only scores, nothing is fixed here.");
     }
 
     @Override
@@ -26,20 +26,19 @@ public class Step1Sequence implements QuizStep {
     }
 
     @Override
-    public String run(Map<String, String> params, RunContext ctx) {
+    public Quiz run(Map<String, String> params, RunContext ctx) {
         var themePicker = AgenticServices.agentBuilder(Agents.ThemePicker.class).chatModel(ctx.model()).build();
-        var questionWriter = AgenticServices.agentBuilder(Agents.QuestionWriter.class).chatModel(ctx.model()).build();
-        var factChecker = AgenticServices.agentBuilder(Agents.FactChecker.class).chatModel(ctx.model()).build();
-        var hostScript = AgenticServices.agentBuilder(Agents.CheckedHostScript.class).chatModel(ctx.model()).build();
+        var quizWriter = AgenticServices.agentBuilder(Agents.QuizWriter.class).chatModel(ctx.model()).build();
+        var quizChecker = AgenticServices.agentBuilder(Agents.QuizChecker.class).chatModel(ctx.model()).build();
 
         UntypedAgent quizMaster = AgenticServices.sequenceBuilder()
-                .subAgents(themePicker, questionWriter, factChecker, hostScript)
+                .subAgents(themePicker, quizWriter, quizChecker)
                 .listener(ctx.listener())
-                .outputKey("script")
+                .outputKey("quiz")
                 .build();
 
-        return String.valueOf(quizMaster.invoke(Map.of(
+        return quizFrom(scopeOf(quizMaster, Map.of(
                 "request", param(params, "request"),
-                "difficulty", param(params, "difficulty"))));
+                "difficulty", param(params, "difficulty"))), "quiz");
     }
 }

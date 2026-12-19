@@ -47,7 +47,7 @@ public final class RunContext {
             @Override
             public void afterAgentInvocation(AgentResponse response) {
                 if (response.agent().leaf()) {
-                    state.callFinished(response.agentId(), String.valueOf(response.output()));
+                    state.callFinished(response.agentId(), Pretty.of(response.output()));
                 }
             }
 
@@ -62,7 +62,7 @@ public final class RunContext {
 
     private static String summarize(Map<String, Object> inputs) {
         return inputs.entrySet().stream()
-                .map(entry -> entry.getKey() + ": " + entry.getValue())
+                .map(entry -> entry.getKey() + ": " + Pretty.of(entry.getValue()))
                 .collect(Collectors.joining("\n"));
     }
 }

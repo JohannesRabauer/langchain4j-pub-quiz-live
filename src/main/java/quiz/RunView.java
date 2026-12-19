@@ -1,6 +1,5 @@
 package quiz;
 
-import io.quarkus.qute.RawString;
 import io.quarkus.qute.TemplateData;
 
 import java.util.List;
@@ -9,9 +8,22 @@ import java.util.Locale;
 /** A run as the template sees it: percentages for the timeline bars, labels, and the script as HTML. */
 @TemplateData
 public record RunView(String id, String stepId, boolean running, boolean failed, boolean done, String error,
-                      String elapsed, int calls, List<Row> rows, RawString resultHtml, boolean hasChecks) {
+                      String elapsed, int calls, List<Row> rows, QuizView quiz, boolean hasChecks) {
 
     private static final long MIN_SCALE_MS = 4_000;
+
+    @TemplateData
+    public record QuizView(String title, String intro, List<Item> questions) {
+    }
+
+    @TemplateData
+    public record Item(int number, String text, List<Opt> options, String correct, String correctText,
+                       String explanation) {
+    }
+
+    @TemplateData
+    public record Opt(String letter, String text, boolean correct) {
+    }
 
     @TemplateData
     public record Row(boolean note, String name, String left, String width, String duration, boolean running,
@@ -28,11 +40,31 @@ public record RunView(String id, String stepId, boolean running, boolean failed,
         List<Row> rows = state.entries().stream().map(entry -> row(entry, scale, elapsed)).toList();
         int calls = (int) state.entries().stream().filter(entry -> !entry.note).count();
         boolean hasChecks = rows.stream().anyMatch(Row::hasScore);
-        RawString script = state.status() == RunState.Status.DONE ? Text.html(state.result()) : new RawString("");
+        QuizView quiz = state.status() == RunState.Status.DONE && state.result() != null ? view(state.result()) : null;
 
         return new RunView(state.id(), state.step().id(), running, state.status() == RunState.Status.FAILED,
-                state.status() == RunState.Status.DONE, state.error(), seconds(elapsed), calls, rows, script,
+                state.status() == RunState.Status.DONE, state.error(), seconds(elapsed), calls, rows, quiz,
                 hasChecks);
+    }
+
+    private static QuizView view(Quiz quiz) {
+        List<Item> items = new java.util.ArrayList<>();
+        int number = 1;
+        for (McQuestion q : quiz.questions()) {
+            String correct = q.correct() == null || q.correct().isBlank() ? "?" : q.correct().strip().substring(0, 1).toUpperCase(Locale.ROOT);
+            List<Opt> options = new java.util.ArrayList<>();
+            String correctText = "";
+            for (int i = 0; i < q.options().size(); i++) {
+                String letter = String.valueOf((char) ('A' + i));
+                boolean right = letter.equals(correct);
+                options.add(new Opt(letter, q.options().get(i), right));
+                if (right) {
+                    correctText = q.options().get(i);
+                }
+            }
+            items.add(new Item(number++, q.question(), options, correct, correctText, q.explanation()));
+        }
+        return new QuizView(quiz.title(), quiz.intro(), items);
     }
 
     private static Row row(RunState.Entry entry, long scale, long elapsed) {

@@ -14,7 +14,7 @@ public class Step6DifficultyRamp implements QuizStep {
     @Override
     public StepInfo info() {
         return new StepInfo("planner", 6, "Our own Planner", "Planner", "Our code decides, as a Planner",
-                "Five questions, easy to hard, written and scored in parallel. Only the weakest question is rewritten and scored again.",
+                "Five questions, easy to hard, written and scored in parallel. Only the weakest question is rewritten and scored again. Then the host welcomes the teams.",
                 "Set the pass mark above 1.0 and nothing passes: you see the repair path, and that the other four questions are left alone.");
     }
 
@@ -27,7 +27,7 @@ public class Step6DifficultyRamp implements QuizStep {
     }
 
     @Override
-    public String run(Map<String, String> params, RunContext ctx) {
+    public Quiz run(Map<String, String> params, RunContext ctx) {
         double passMark = Double.parseDouble(param(params, "passMark"));
         int repairs = Integer.parseInt(param(params, "repairs"));
 
@@ -38,25 +38,29 @@ public class Step6DifficultyRamp implements QuizStep {
                 .outputKey("questions")
                 .build();
         var checkAll = AgenticServices.parallelMapperBuilder(Agents.CheckAll.class)
-                .subAgents(AgenticServices.agentBuilder(Agents.FactChecker.class).chatModel(ctx.model()).build())
+                .subAgents(AgenticServices.agentBuilder(Agents.QuestionChecker.class).chatModel(ctx.model()).build())
                 .itemsProvider("questions")
                 .outputKey("scores")
                 .build();
         var rewriteOne = AgenticServices.agentBuilder(Agents.LevelQuestionWriter.class)
                 .chatModel(ctx.model()).outputKey("rewritten").build();
-        var checkOne = AgenticServices.agentBuilder(Agents.FactChecker.class)
+        var checkOne = AgenticServices.agentBuilder(Agents.QuestionChecker.class)
                 .chatModel(ctx.model()).outputKey("score").build();
-        var script = AgenticServices.agentBuilder(Agents.RoundScript.class).chatModel(ctx.model()).build();
+        var intro = AgenticServices.agentBuilder(Agents.RoundIntro.class).chatModel(ctx.model()).build();
 
         UntypedAgent quizMaster = AgenticServices.plannerBuilder()
-                .subAgents(writeAll, checkAll, rewriteOne, checkOne, script)
-                .outputKey("script")
+                .subAgents(writeAll, checkAll, rewriteOne, checkOne, intro)
+                .outputKey("intro")
                 .planner(() -> new DifficultyRampPlanner(passMark, repairs, ctx::note))
                 .listener(ctx.listener())
                 .build();
 
-        return String.valueOf(quizMaster.invoke(Map.of(
-                "theme", param(params, "theme"),
-                "levels", DifficultyRampPlanner.assignments(param(params, "theme")))));
+        String theme = param(params, "theme");
+        var scope = scopeOf(quizMaster, Map.of(
+                "theme", theme,
+                "levels", DifficultyRampPlanner.assignments(theme)));
+        @SuppressWarnings("unchecked")
+        List<McQuestion> questions = (List<McQuestion>) scope.readState("questions");
+        return new Quiz("Difficulty ramp: " + theme, String.valueOf(scope.readState("intro")), questions);
     }
 }

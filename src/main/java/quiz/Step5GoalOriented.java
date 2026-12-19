@@ -18,7 +18,7 @@ public class Step5GoalOriented implements QuizStep {
     @Override
     public StepInfo info() {
         return new StepInfo("goal-oriented", 5, "Goal-oriented", "GoalOrientedPlanner", "A planner decides",
-                "You name the goal, the host script. The planner reads what each agent needs and produces, and finds the shortest path.",
+                "You name the goal, the finished quiz. The planner reads what each agent needs and produces, and finds the shortest path.",
                 "Nobody wrote the order down. The planner found it from the input and output names of the agents.");
     }
 
@@ -30,21 +30,21 @@ public class Step5GoalOriented implements QuizStep {
     }
 
     @Override
-    public String run(Map<String, String> params, RunContext ctx) {
-        var hostScript = AgenticServices.agentBuilder(Agents.CheckedHostScript.class).chatModel(ctx.model()).build();
-        var factChecker = AgenticServices.agentBuilder(Agents.FactChecker.class).chatModel(ctx.model()).build();
-        var questionWriter = AgenticServices.agentBuilder(Agents.QuestionWriter.class).chatModel(ctx.model()).build();
+    public Quiz run(Map<String, String> params, RunContext ctx) {
+        var finisher = AgenticServices.agentBuilder(Agents.QuizFinisher.class).chatModel(ctx.model()).build();
+        var quizChecker = AgenticServices.agentBuilder(Agents.QuizChecker.class).chatModel(ctx.model()).build();
+        var quizWriter = AgenticServices.agentBuilder(Agents.QuizWriter.class).chatModel(ctx.model()).build();
         var themePicker = AgenticServices.agentBuilder(Agents.ThemePicker.class).chatModel(ctx.model()).build();
 
         UntypedAgent quizMaster = AgenticServices.plannerBuilder()
-                .subAgents(hostScript, factChecker, questionWriter, themePicker)
-                .outputKey("script")
+                .subAgents(finisher, quizChecker, quizWriter, themePicker)
+                .outputKey("finalQuiz")
                 .planner(GoalOrientedPlanner::new)
                 .listener(ctx.listener())
                 .build();
 
-        return String.valueOf(quizMaster.invoke(Map.of(
+        return quizFrom(scopeOf(quizMaster, Map.of(
                 "request", param(params, "request"),
-                "difficulty", param(params, "difficulty"))));
+                "difficulty", param(params, "difficulty"))), "finalQuiz");
     }
 }

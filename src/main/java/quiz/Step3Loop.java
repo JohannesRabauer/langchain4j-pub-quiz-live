@@ -14,8 +14,8 @@ public class Step3Loop implements QuizStep {
     @Override
     public StepInfo info() {
         return new StepInfo("loop", 3, "Loop", "loopBuilder()", "Your code decides",
-                "The fact checker scores the question, the fixer rewrites it, and the loop repeats until the score reaches the pass mark.",
-                "What happens when the score never gets there? The loop ends after the last round and the script is written anyway.");
+                "The fact checker scores the quiz, the fixer rewrites the doubtful questions, and the loop repeats until the score reaches the pass mark.",
+                "What happens when the score never gets there? The loop ends after the last round and the quiz is shown anyway.");
     }
 
     @Override
@@ -29,30 +29,29 @@ public class Step3Loop implements QuizStep {
     }
 
     @Override
-    public String run(Map<String, String> params, RunContext ctx) {
+    public Quiz run(Map<String, String> params, RunContext ctx) {
         double passMark = Double.parseDouble(param(params, "passMark"));
         int rounds = Integer.parseInt(param(params, "rounds"));
 
         var themePicker = AgenticServices.agentBuilder(Agents.ThemePicker.class).chatModel(ctx.model()).build();
-        var questionWriter = AgenticServices.agentBuilder(Agents.QuestionWriter.class).chatModel(ctx.model()).build();
-        var factChecker = AgenticServices.agentBuilder(Agents.FactChecker.class).chatModel(ctx.model()).build();
-        var questionFixer = AgenticServices.agentBuilder(Agents.QuestionFixer.class).chatModel(ctx.model()).build();
-        var hostScript = AgenticServices.agentBuilder(Agents.HostScript.class).chatModel(ctx.model()).build();
+        var quizWriter = AgenticServices.agentBuilder(Agents.QuizWriter.class).chatModel(ctx.model()).build();
+        var quizChecker = AgenticServices.agentBuilder(Agents.QuizChecker.class).chatModel(ctx.model()).build();
+        var quizFixer = AgenticServices.agentBuilder(Agents.QuizFixer.class).chatModel(ctx.model()).build();
 
         UntypedAgent checkLoop = AgenticServices.loopBuilder()
-                .subAgents(factChecker, questionFixer)
+                .subAgents(quizChecker, quizFixer)
                 .maxIterations(rounds)
                 .exitCondition(scope -> scope.readState("score", 0.0) >= passMark)
                 .build();
 
         UntypedAgent quizMaster = AgenticServices.sequenceBuilder()
-                .subAgents(themePicker, questionWriter, checkLoop, hostScript)
+                .subAgents(themePicker, quizWriter, checkLoop)
                 .listener(ctx.listener())
-                .outputKey("script")
+                .outputKey("quiz")
                 .build();
 
-        return String.valueOf(quizMaster.invoke(Map.of(
+        return quizFrom(scopeOf(quizMaster, Map.of(
                 "request", param(params, "request"),
-                "difficulty", param(params, "difficulty"))));
+                "difficulty", param(params, "difficulty"))), "quiz");
     }
 }
