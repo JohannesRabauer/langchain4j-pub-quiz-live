@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Step {current.number}: {current.title} | Pub Quiz Master</title>
+    <link rel="stylesheet" href="/css/quiz.css">
+    <script src="/js/htmx.min.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the step</a>
+
+<div class="shell">
+    <aside class="rail">
+        <header class="brand">
+            <p class="brand__eyebrow">JUG Oberpfalz live coding</p>
+            <h1 class="brand__title">Pub Quiz Master</h1>
+            <p class="brand__sub">Same agents, six ways to wire them.</p>
+        </header>
+
+        <nav aria-label="Agent patterns">
+            <ol class="steps">
+                {#for step in steps}
+                <li>
+                    <a class="step-link" href="/steps/{step.id}" {#if step.id == current.id}aria-current="page"{/if}>
+                        <span class="step-link__num" aria-hidden="true">{step.number}</span>
+                        <span class="step-link__text">
+                            <span class="step-link__title">{step.title}</span>
+                            <span class="step-link__decider">{step.decider}</span>
+                        </span>
+                    </a>
+                </li>
+                {/for}
+            </ol>
+        </nav>
+
+        <footer class="rail__foot">
+            <p>Model <code>{model}</code></p>
+            <p class="muted">LangChain4j agentic with Mario Fusco</p>
+        </footer>
+    </aside>
+
+    <main id="main" class="main">
+        {#if !hasKey}
+        <p class="alert" role="alert">OPENAI_API_KEY is not set in this environment. Runs will fail until it is.</p>
+        {/if}
+
+        <section class="intro" aria-labelledby="step-title">
+            <p class="eyebrow">Step {current.number} of {steps.size} <span class="sep" aria-hidden="true">/</span> <code>{current.api}</code></p>
+            <h2 id="step-title" class="intro__title">{current.title}</h2>
+            <p class="pill pill--{#if current.decider.startsWith('A model')}model{#else if current.decider.startsWith('A planner')}planner{#else}code{/if}">{current.decider}</p>
+            <p class="intro__lead">{current.summary}</p>
+            <p class="watch"><strong>Watch for.</strong> {current.watch}</p>
+        </section>
+
+        <form class="card form" hx-post="/steps/{current.id}/run" hx-target="#run" hx-swap="outerHTML"
+              hx-disabled-elt="find button[type=submit]">
+            <div class="form__fields">
+                {#for field in fields}
+                <div class="field">
+                    <label for="f-{field.name}">{field.label}</label>
+                    {#if field.isSelect}
+                    <select id="f-{field.name}" name="{field.name}">
+                        {#for option in field.options}
+                        <option value="{option}" {#if option == field.value}selected{/if}>{option}</option>
+                        {/for}
+                    </select>
+                    {#else if field.isNumber}
+                    <input id="f-{field.name}" name="{field.name}" type="number" step="any" value="{field.value}"
+                           {#if field.hint}aria-describedby="h-{field.name}"{/if}>
+                    {#else}
+                    <input id="f-{field.name}" name="{field.name}" type="text" value="{field.value}" autocomplete="off"
+                           {#if field.hint}aria-describedby="h-{field.name}"{/if}>
+                    {/if}
+                    {#if field.hint}<p id="h-{field.name}" class="hint">{field.hint}</p>{/if}
+                </div>
+                {/for}
+            </div>
+            <button class="btn" type="submit">
+                <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>
+                Run the quiz master
+            </button>
+        </form>
+
+        {#if run}
+            {#include QuizResource/run /}
+        {#else}
+        <section id="run" class="run run--empty" aria-live="polite">
+            <p>Nothing has run yet. Press <strong>Run the quiz master</strong>. Every agent call shows up here as it happens.</p>
+        </section>
+        {/if}
+    </main>
+</div>
+</body>
+</html>

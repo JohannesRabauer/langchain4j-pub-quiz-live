@@ -1,0 +1,72 @@
+<section id="run" class="run" aria-live="polite" aria-busy="{run.running}"
+         {#if run.running}hx-get="/runs/{run.id}" hx-trigger="every 800ms" hx-swap="outerHTML"{/if}>
+
+    <div class="status {#if run.running}status--running{#else if run.failed}status--failed{#else}status--done{/if}">
+        {#if run.running}
+        <span class="spinner" aria-hidden="true"></span>
+        <span><strong>Running</strong> for {run.elapsed}, {run.calls} agent calls so far</span>
+        {#else if run.failed}
+        <span><strong>Failed</strong> after {run.elapsed}</span>
+        {#else}
+        <span><strong>Done</strong> in {run.elapsed}, {run.calls} agent calls</span>
+        {/if}
+    </div>
+
+    {#if run.failed}
+    <p class="alert" role="alert">{run.error}</p>
+    {/if}
+
+    <div class="run__grid {#if run.done}run__grid--result{/if}">
+        <section class="card" aria-labelledby="timeline-title">
+            <h3 id="timeline-title" class="card__title">Agent calls</h3>
+            {#if run.rows.size == 0}
+            <p class="muted">Waiting for the first agent call.</p>
+            {/if}
+            <ol class="timeline">
+                {#for row in run.rows}
+                {#if row.note}
+                <li class="note">
+                    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z" fill="currentColor"/></svg>
+                    <span><strong>Planner.</strong> {row.name}</span>
+                </li>
+                {#else}
+                <li class="call {#if row.running}is-running{/if} {#if row.failed}is-failed{/if}">
+                    <div class="call__head">
+                        <span class="call__name">{row.name}</span>
+                        {#if row.hasScore}
+                        <span class="chip chip--{row.scoreClass}"><span class="chip__dot" aria-hidden="true"></span>{row.score} {row.scoreLabel}</span>
+                        {/if}
+                        {#if row.failed}<span class="chip chip--bad">failed</span>{/if}
+                        <span class="call__time">{#if row.running}running{#else}{row.duration}{/if}</span>
+                    </div>
+                    <div class="track" aria-hidden="true">
+                        <span class="bar" style="left:{row.left}%;width:{row.width}%"></span>
+                    </div>
+                    {#if !row.running}
+                    <details>
+                        <summary>Input and output</summary>
+                        <div class="io">
+                            <p class="io__label">Input</p>
+                            <pre>{row.input}</pre>
+                            <p class="io__label">Output</p>
+                            <pre>{row.output}</pre>
+                        </div>
+                    </details>
+                    {/if}
+                </li>
+                {/if}
+                {/for}
+            </ol>
+        </section>
+
+        {#if run.done}
+        <article class="card script" aria-labelledby="script-title">
+            <h3 id="script-title" class="card__title">Host script</h3>
+            <div class="script__body">{run.resultHtml}</div>
+            {#if run.hasChecks}
+            <p class="caveat"><strong>The fact checker is a language model.</strong> It can pass a wrong question. If you know better, say so in the chat.</p>
+            {/if}
+        </article>
+        {/if}
+    </div>
+</section>

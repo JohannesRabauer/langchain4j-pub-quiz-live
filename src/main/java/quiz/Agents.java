@@ -138,20 +138,26 @@ public final class Agents {
         String writeScriptForRound(@V("round") String round);
     }
 
-    /** Five questions, the last step's script writer. */
-    public interface RampScript {
+    /** The writer of step 6. The level ("2 of 5: easy") comes from the scope, so one agent serves every level. */
+    public interface LevelQuestionWriter {
         @UserMessage("""
-                You are the host of a pub quiz. Write the script for a round of five questions,
-                ordered from easy to hard: a short welcome, then each question with a pause before its answer.
-
-                1. {{q1}}
-                2. {{q2}}
-                3. {{q3}}
-                4. {{q4}}
-                5. {{q5}}
+                Write one pub quiz question. {{level}}
+                Put the question on the first line and the correct answer on a second line starting with "Answer:".
+                Return only those two lines.
                 """)
-        @Agent(value = "Writes the host script for five quiz questions", outputKey = "script", name = "host")
-        String writeRampScript(@V("q1") String q1, @V("q2") String q2, @V("q3") String q3, @V("q4") String q4,
-                     @V("q5") String q5);
+        @Agent(value = "Writes one quiz question for a theme at a difficulty level", outputKey = "question")
+        String writeLevelQuestion(@V("level") String level);
+    }
+
+    /** Step 6 writes all five questions at once, one per level. */
+    public interface WriteAll {
+        @Agent("Writes one question per difficulty level, all at the same time")
+        List<String> writeAll(@V("levels") List<String> levels);
+    }
+
+    /** Step 6 scores all five questions at once. */
+    public interface CheckAll {
+        @Agent("Fact-checks a list of questions, all at the same time")
+        List<Double> checkAll(@V("questions") List<String> questions);
     }
 }

@@ -2,31 +2,44 @@ package quiz;
 
 import dev.langchain4j.agentic.AgenticServices;
 import dev.langchain4j.agentic.UntypedAgent;
-import dev.langchain4j.agentic.observability.AgentMonitor;
-import dev.langchain4j.model.chat.ChatModel;
+import jakarta.enterprise.context.ApplicationScoped;
 
+import java.util.List;
 import java.util.Map;
 
-/** Step 1: the order is fixed in code. Theme, question, fact check, host script. */
-public final class Step1Sequence {
+/** Step 1: the order is fixed in code. */
+@ApplicationScoped
+public class Step1Sequence implements QuizStep {
 
-    public static void run() throws Exception {
-        ChatModel model = Models.base();
-        AgentMonitor monitor = new AgentMonitor();
+    @Override
+    public StepInfo info() {
+        return new StepInfo("sequence", 1, "Sequence", "sequenceBuilder()", "Your code decides",
+                "Four agents, always in the same order: pick a theme, write a question, fact-check it, write the host script.",
+                "The order never changes, whatever the request says. Each agent reads what the one before it wrote.");
+    }
 
-        var themePicker = AgenticServices.agentBuilder(Agents.ThemePicker.class).chatModel(model).build();
-        var questionWriter = AgenticServices.agentBuilder(Agents.QuestionWriter.class).chatModel(model).build();
-        var factChecker = AgenticServices.agentBuilder(Agents.FactChecker.class).chatModel(model).build();
-        var hostScript = AgenticServices.agentBuilder(Agents.CheckedHostScript.class).chatModel(model).build();
+    @Override
+    public List<Field> fields() {
+        return List.of(
+                Field.text("request", "What kind of quiz?", "a music quiz", "Any request, the theme agent turns it into a theme."),
+                Field.select("difficulty", "Difficulty", "medium", "", "easy", "medium", "hard"));
+    }
+
+    @Override
+    public String run(Map<String, String> params, RunContext ctx) {
+        var themePicker = AgenticServices.agentBuilder(Agents.ThemePicker.class).chatModel(ctx.model()).build();
+        var questionWriter = AgenticServices.agentBuilder(Agents.QuestionWriter.class).chatModel(ctx.model()).build();
+        var factChecker = AgenticServices.agentBuilder(Agents.FactChecker.class).chatModel(ctx.model()).build();
+        var hostScript = AgenticServices.agentBuilder(Agents.CheckedHostScript.class).chatModel(ctx.model()).build();
 
         UntypedAgent quizMaster = AgenticServices.sequenceBuilder()
                 .subAgents(themePicker, questionWriter, factChecker, hostScript)
-                .listener(monitor)
+                .listener(ctx.listener())
                 .outputKey("script")
                 .build();
 
-        Object script = quizMaster.invoke(Map.of("request", "a music quiz", "difficulty", "medium"));
-        System.out.println(script);
-        Report.print("step1-sequence", monitor);
+        return String.valueOf(quizMaster.invoke(Map.of(
+                "request", param(params, "request"),
+                "difficulty", param(params, "difficulty"))));
     }
 }
