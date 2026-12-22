@@ -41,4 +41,12 @@ The branch [`research`](../../tree/research) holds a trial run of the steps from
 
 ## Run it yourself
 
-You need a JDK 21 or newer, Maven and an OpenAI API key in `OPENAI_API_KEY`. The code and the commands for the trial run are on the [`research`](../../tree/research) branch, see `RESEARCH.md` there. The commands for the stream are added here once we have run them.
+You need a JDK 21 or newer, Maven and an OpenAI API key in `OPENAI_API_KEY`. The code and the commands for the trial run are on the [`research`](../../tree/research) branch, see `RESEARCH.md` there.
+
+The code in this branch is plain LangChain4j with Qute as a library, no Quarkus. It has all six steps:
+
+```powershell
+mvn compile exec:java
+```
+
+Open http://127.0.0.1:8080. The six steps are in the bar at the top. Pick one, change the inputs, ring the bell. A run takes 5 to 90 seconds, the supervisor is the slowest. The page shows the questions with their answers, what was decided on the way, and the HTML report of the `AgentMonitor`. `mvn test` needs no key and calls no model. `QUIZ_MODEL` changes the model, `PORT` the port.

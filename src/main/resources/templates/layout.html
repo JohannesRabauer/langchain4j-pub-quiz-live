@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{#insert title}Pub Quiz Master{/}</title>
+    <link rel="stylesheet" href="/css/quiz.css">
+</head>
+<body>
+<header class="sign">
+    <a class="sign-link" href="/">
+        <span class="sign-mug" aria-hidden="true">&#127866;</span>
+        <span>
+            <span class="sign-title">The Pub Quiz Master</span>
+            <span class="sign-sub">Step {current.number} &middot; {current.title} &middot; {current.who}</span>
+        </span>
+    </a>
+</header>
+<nav class="steps" aria-label="The six steps">
+    {#for s in steps}
+    <a href="/steps/{s.id}" class="step{#if s.id == current.id} active{/if}"{#if s.id == current.id} aria-current="page"{/if}>
+        <span class="step-no">{s.number}</span> {s.title}
+    </a>
+    {/for}
+</nav>
+<main>
+    {#insert /}
+</main>
+<footer>
+    Written live with LangChain4j agents &middot; JUG Oberpfalz &middot; the fact checker is a model too, so it can be wrong
+</footer>
+</body>
+</html>

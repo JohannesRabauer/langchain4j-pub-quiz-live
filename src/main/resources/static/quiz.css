@@ -1,0 +1,157 @@
+/* Cosy pub: dark wood, a chalkboard, warm amber light. System fonts only, so it works offline. */
+:root {
+    --wood: #24160e;
+    --wood-light: #3a2416;
+    --board: #1f2b25;
+    --board-edge: #5a3b22;
+    --chalk: #f3ead7;
+    --chalk-dim: #c9bfa6;
+    --amber: #e8a83a;
+    --amber-deep: #b9761b;
+    --green: #8fd19e;
+    --red: #e07a5f;
+    --radius: 14px;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    color: var(--chalk);
+    font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+    line-height: 1.55;
+    background:
+        radial-gradient(900px 500px at 50% -10%, rgba(232, 168, 58, .22), transparent 70%),
+        repeating-linear-gradient(90deg, var(--wood) 0 118px, var(--wood-light) 118px 120px);
+}
+
+main { max-width: 860px; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+
+.sign {
+    background: linear-gradient(#4a2f1b, #2f1d11);
+    border-bottom: 4px solid var(--amber-deep);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, .5);
+}
+.sign-link {
+    display: flex; align-items: center; gap: .9rem;
+    max-width: 860px; margin: 0 auto; padding: .9rem 1rem;
+    color: var(--amber); text-decoration: none;
+}
+.sign-mug { font-size: 2.2rem; }
+.sign-title { display: block; font-size: 1.6rem; font-weight: bold; letter-spacing: .04em; }
+.sign-sub { display: block; font-size: .9rem; color: var(--chalk-dim); font-style: italic; }
+
+.board {
+    background: var(--board);
+    border: 8px solid var(--board-edge);
+    border-radius: var(--radius);
+    padding: 1.4rem 1.6rem;
+    margin-bottom: 1.5rem;
+    box-shadow: inset 0 0 40px rgba(0, 0, 0, .45), 0 10px 24px rgba(0, 0, 0, .45);
+}
+h1 { margin: .2rem 0 .6rem; font-size: 2rem; color: var(--amber); font-weight: normal; }
+h2 { margin: 0 0 .8rem; font-size: 1.2rem; font-weight: normal; }
+.lede { color: var(--chalk-dim); margin: 0 0 1rem; }
+.host { font-style: italic; font-size: 1.1rem; color: var(--chalk); }
+.kicker { margin: 0; color: var(--chalk-dim); text-transform: uppercase; letter-spacing: .12em; font-size: .85rem; }
+.kicker strong { color: var(--amber); }
+
+form { display: grid; gap: .5rem; }
+label { color: var(--chalk-dim); font-size: .9rem; margin-top: .5rem; }
+input, select {
+    font: inherit; color: var(--chalk);
+    background: rgba(0, 0, 0, .3);
+    border: 1px solid var(--chalk-dim);
+    border-radius: 8px; padding: .6rem .8rem;
+}
+input:focus, select:focus, button:focus-visible, a:focus-visible, iframe:focus-visible {
+    outline: 3px solid var(--amber); outline-offset: 2px;
+}
+button, .button {
+    font: inherit; font-weight: bold; cursor: pointer; text-decoration: none; text-align: center;
+    color: #2a1707; background: var(--amber);
+    border: 0; border-bottom: 4px solid var(--amber-deep);
+    border-radius: 10px; padding: .7rem 1.2rem; margin-top: 1rem;
+    display: inline-block;
+}
+button:hover, .button:hover { background: #f2b94f; }
+button:disabled { opacity: .6; cursor: progress; }
+button.ghost {
+    margin: 0; padding: .3rem .8rem; font-weight: normal;
+    background: transparent; color: var(--chalk); border: 1px solid var(--chalk-dim);
+}
+button.ghost:hover { background: rgba(255, 255, 255, .08); }
+
+.error {
+    background: rgba(224, 122, 95, .15); border: 1px solid var(--red);
+    border-radius: 8px; padding: .7rem 1rem; color: #ffd2c4;
+}
+.waiting { color: var(--amber); font-style: italic; margin: .5rem 0 0; }
+
+.meta { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: 1rem 0 0; }
+.chip {
+    border: 1px solid var(--chalk-dim); border-radius: 999px;
+    padding: .15rem .8rem; font-size: .85rem; color: var(--chalk-dim);
+}
+
+.question {
+    background: rgba(243, 234, 215, .06);
+    border-left: 5px solid var(--amber);
+    border-radius: 10px; padding: 1rem 1.2rem; margin-bottom: 1rem;
+}
+.question h2 { font-size: 1.2rem; color: var(--chalk); }
+.no {
+    display: inline-block; min-width: 1.9rem; text-align: center; margin-right: .3rem;
+    background: var(--amber); color: #2a1707; border-radius: 50%; font-weight: bold;
+}
+.options { list-style: none; margin: 0 0 .6rem; padding: 0; display: grid; gap: .4rem; }
+.option {
+    display: flex; gap: .7rem; align-items: baseline;
+    border: 1px solid rgba(243, 234, 215, .25); border-radius: 8px; padding: .45rem .8rem;
+}
+.letter { font-weight: bold; color: var(--amber); width: 1.2rem; }
+.tick { margin-left: auto; color: var(--green); font-weight: bold; }
+.option.correct { border-color: var(--green); background: rgba(143, 209, 158, .12); }
+.answer { margin: 0; color: var(--chalk-dim); font-size: .95rem; }
+.answer strong { color: var(--green); }
+
+/* "Hide answers" for presenting on stream */
+.hide-answers .option.correct { border-color: rgba(243, 234, 215, .25); background: none; }
+.hide-answers .tick, .hide-answers .answer { visibility: hidden; }
+
+.report-frame {
+    width: 100%; height: 640px; border: 0; border-radius: 8px; background: #fff;
+}
+.again { text-align: center; }
+
+footer { text-align: center; color: var(--chalk-dim); font-size: .85rem; padding: 0 1rem 2rem; }
+a { color: var(--amber); }
+
+@media (max-width: 560px) {
+    h1 { font-size: 1.5rem; }
+    .board { padding: 1rem; border-width: 5px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+    button { transition: background .15s; }
+}
+
+/* Step navigation */
+.steps {
+    display: flex; flex-wrap: wrap; gap: .4rem; justify-content: center;
+    max-width: 860px; margin: 1rem auto 0; padding: 0 1rem;
+}
+.step {
+    text-decoration: none; color: var(--chalk-dim);
+    border: 1px solid rgba(243, 234, 215, .3); border-radius: 999px;
+    padding: .25rem .8rem; font-size: .9rem; background: rgba(0, 0, 0, .25);
+}
+.step:hover { color: var(--chalk); border-color: var(--amber); }
+.step.active { background: var(--amber); color: #2a1707; border-color: var(--amber-deep); font-weight: bold; }
+.step-no { font-weight: bold; margin-right: .15rem; }
+
+code { font-family: Consolas, "Courier New", monospace; color: var(--amber); font-size: .95em; }
+.hint { color: var(--chalk-dim); font-size: .95rem; margin: 0 0 1rem; }
+.help { color: var(--chalk-dim); font-size: .85rem; font-style: italic; }
+.notes ul { margin: 0; padding-left: 1.2rem; }
+.notes li { margin-bottom: .3rem; }

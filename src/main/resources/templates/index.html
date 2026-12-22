@@ -1,0 +1,42 @@
+{#include layout.html}
+{#title}{current.title} &middot; Pub Quiz Master{/title}
+
+<section class="board">
+    <p class="kicker">Step {current.number} &middot; <code>{current.api}</code> &middot; {current.who}</p>
+    <h1>{current.title}</h1>
+    <p class="lede">{current.description}</p>
+    <p class="hint"><strong>Look for:</strong> {current.hint}</p>
+
+    {#if error}
+    <p class="error" role="alert">{error}</p>
+    {/if}
+
+    <form method="post" action="/steps/{current.id}" id="ask">
+        {#for f in fields}
+        <label for="{f.name}">{f.label}</label>
+        {#if f.isSelect}
+        <select id="{f.name}" name="{f.name}">
+            {#for o in f.options}
+            <option value="{o}" {#if o == f.value}selected{/if}>{o}</option>
+            {/for}
+        </select>
+        {#else if f.isNumber}
+        <input id="{f.name}" name="{f.name}" type="number" step="any" value="{f.value}">
+        {#else}
+        <input id="{f.name}" name="{f.name}" type="text" value="{f.value}" required>
+        {/if}
+        {#if f.help}<span class="help">{f.help}</span>{/if}
+        {/for}
+
+        <button type="submit" id="go">Ring the bell and run it</button>
+        <p class="waiting" id="waiting" hidden>The quiz master is polishing the glasses. This can take up to half a minute&hellip;</p>
+    </form>
+</section>
+
+<script>
+    document.getElementById('ask').addEventListener('submit', function () {
+        document.getElementById('go').disabled = true;
+        document.getElementById('waiting').hidden = false;
+    });
+</script>
+{/include}

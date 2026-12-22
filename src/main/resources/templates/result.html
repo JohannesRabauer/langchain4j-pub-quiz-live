@@ -1,0 +1,69 @@
+{#include layout.html}
+{#title}{r.quiz.title} &middot; Pub Quiz Master{/title}
+
+<section class="board">
+    <p class="kicker">{r.step.title}{#if r.hasTheme} &middot; Tonight's theme: <strong>{r.theme}</strong>{/if}</p>
+    <h1>{r.quiz.title}</h1>
+    <p class="lede host">&ldquo;{r.quiz.intro}&rdquo;</p>
+
+    <p class="meta">
+        {#if r.hasScore}
+        <span class="chip" title="Fact-checker score. A model's opinion, not a proof.">Fact check {r.scorePercent}</span>
+        {#else}
+        <span class="chip" title="This step has no fact checker, or the agents did not call it.">Not fact-checked</span>
+        {/if}
+        {#for i in r.inputs}
+        <span class="chip">{i.key}: {i.value}</span>
+        {/for}
+        <span class="chip">{r.seconds}</span>
+        <button type="button" class="ghost" id="toggle" aria-pressed="true">Hide answers</button>
+    </p>
+</section>
+
+<section class="questions" id="questions">
+    {#for q in r.questions}
+    <article class="question">
+        <h2><span class="no">{q.number}</span> {q.text}</h2>
+        <ul class="options">
+            {#for o in q.options}
+            <li class="option{#if o.correct} correct{/if}">
+                <span class="letter">{o.letter}</span>
+                <span class="text">{o.text}</span>
+                {#if o.correct}<span class="tick" aria-label="correct answer">&#10003;</span>{/if}
+            </li>
+            {/for}
+        </ul>
+        <p class="answer"><strong>Answer {q.correctLetter}.</strong> {q.explanation}</p>
+    </article>
+    {/for}
+</section>
+
+{#if r.hasNotes}
+<section class="board notes">
+    <h2>What was decided on the way</h2>
+    <ul>
+        {#for n in r.notes}
+        <li>{n}</li>
+        {/for}
+    </ul>
+</section>
+{/if}
+
+<section class="board report">
+    <h2>What the agents did</h2>
+    <p class="lede">The AgentMonitor's own HTML report of this run. <a href="/report/{r.id}" target="_blank" rel="noopener">Open it in its own tab</a>.</p>
+    <iframe class="report-frame" src="/report/{r.id}" title="Agent monitor report"></iframe>
+</section>
+
+<p class="again"><a class="button" href="/steps/{r.step.id}">Another round of {r.step.title}</a></p>
+
+<script>
+    var box = document.getElementById('questions');
+    var toggle = document.getElementById('toggle');
+    toggle.addEventListener('click', function () {
+        var hidden = box.classList.toggle('hide-answers');
+        toggle.textContent = hidden ? 'Show answers' : 'Hide answers';
+        toggle.setAttribute('aria-pressed', String(!hidden));
+    });
+</script>
+{/include}
